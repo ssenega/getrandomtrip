@@ -11,7 +11,9 @@ const place = (countryCode: string, city = ""): TripperProfileStoredPlace => ({
 });
 const names = (places: TripperProfileStoredPlace[]) => places.map(({ city, countryCode }) => `${countryCode}:${city}`);
 const added = (places: TripperProfileStoredPlace[], countryCode: string, city = "") => {
-  const result = addProfilePlace(places, countryCode, city);
+  const selected = city.trim() ? { coordinates: { lat: 0, lng: 0 }, countryCode, name: city.trim(),
+    placeId: `geonames:${city.trim().toLowerCase() === "mendoza" ? 10 : 20}`, placeName: city.trim() } : undefined;
+  const result = addProfilePlace(places, countryCode, city, selected);
   return result.ok ? names(result.places) : result.reason;
 };
 
@@ -23,6 +25,10 @@ describe("addProfilePlace", () => {
 
   it("puts the city in the place of a country that had none", () => {
     expect(added([place("AR"), place("MX")], "AR", "Mendoza")).toEqual(["MX:", "AR:Mendoza"]);
+  });
+
+  it("rejects nonempty typed text without an explicit selection", () => {
+    expect(addProfilePlace([], "BR", "Salvador")).toEqual({ ok: false, reason: "pickCity" });
   });
 
   it("refuses what is already there", () => {

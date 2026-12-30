@@ -734,6 +734,8 @@ export interface TripperProfilePlace {
   /** ISO 3166-1 alpha-2 code. */
   countryCode: string;
   id: string;
+  /** Optional disambiguating catalog label for the atlas. */
+  placeLabel?: string;
   /** Knows the place in depth (local knowledge), not just visited it. */
   isLocalExpert: boolean;
 }

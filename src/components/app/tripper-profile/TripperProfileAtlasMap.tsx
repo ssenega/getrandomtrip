@@ -184,7 +184,7 @@ export function TripperProfileAtlasMap({
               r={7 * px}
               strokeWidth={2 * px}
             >
-              <title>{place.city ?? countryName(place.countryCode)}</title>
+              <title>{place.placeLabel ?? place.city ?? countryName(place.countryCode)}</title>
             </circle>
           ))}
           {shownMarkers.map(({ center, countryCode, x, y }) => (

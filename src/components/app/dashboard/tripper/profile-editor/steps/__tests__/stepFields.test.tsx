@@ -2,6 +2,8 @@ import { act, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDomHarness, type DomHarness } from "@/components/ui/__tests__/test-dom-utils";
 import es from "@/dictionaries/es.json";
+import en from "@/dictionaries/en.json";
+import { parseProfileContent } from "@/lib/tripper-profile/validation";
 import type { TripperProfileEditorDict } from "@/lib/types/dictionary";
 import { buildEmptyProfileContent } from "@/lib/tripper-profile/content";
 import type { TripperProfileStepId, TripperProfileStoryOption } from "@/types/tripper";
@@ -12,6 +14,7 @@ const copy = es.tripperProfileEditor as TripperProfileEditorDict;
 let dom: DomHarness;
 let content: TripperProfileContent;
 let onContent: (content: TripperProfileContent) => void;
+let stepLocale: "en" | "es" = "es";
 const onFile = vi.fn();
 
 function Step({ step, stories }: { step: TripperProfileStepId; stories: TripperProfileStoryOption[] }) {
@@ -20,8 +23,8 @@ function Step({ step, stories }: { step: TripperProfileStepId; stories: TripperP
   return (
     <TripperProfileEditorStep
       content={value}
-      copy={copy}
-      locale="es"
+      copy={stepLocale === "en" ? en.tripperProfileEditor : copy}
+      locale={stepLocale}
       onChange={setValue}
       onFile={onFile}
       onPreview={vi.fn()}
@@ -29,7 +32,7 @@ function Step({ step, stories }: { step: TripperProfileStepId; stories: TripperP
       slug="ana"
       step={step}
       stories={stories}
-      textLocale="es"
+      textLocale={stepLocale}
     />
   );
 }
@@ -42,7 +45,14 @@ const fields = () =>
 /** Answers the place searches the Journey pickers make. */
 const places = vi.fn(async (input: string) => {
   const url = new URL(input, "http://localhost");
-  const results = url.pathname.endsWith("countries")
+  const results = url.pathname.endsWith("atlas-localities")
+    ? url.searchParams.get("q")?.toLowerCase().startsWith("salvador")
+      ? [
+        { coordinates: { lat: -29.44, lng: -51.51 }, countryCode: "BR", name: "Salvador do Sul", placeId: "geonames:1", placeName: "Salvador do Sul, Rio Grande do Sul, Brazil" },
+        { coordinates: { lat: -12.97, lng: -38.51 }, countryCode: "BR", name: "Salvador", placeId: "geonames:2", placeName: "Salvador, Bahia, Brazil" },
+      ]
+      : [{ coordinates: { lat: -33.05, lng: -71.62 }, countryCode: url.searchParams.get("countryCode"), name: "Valparaíso", placeId: "geonames:3", placeName: "Valparaíso, Valparaíso, Chile" }]
+    : url.pathname.endsWith("countries")
     ? [{ code: "CL", name: "Chile" }]
     : [{ countryCode: url.searchParams.get("countryCode"), name: "Valparaíso", placeName: "Valparaíso, Chile" }];
   return { json: async () => ({ results }), ok: true };
@@ -54,7 +64,7 @@ async function pick(id: string, query: string, option: string) {
     await act(async () => {});
     expect(dom.container.querySelector('[role="option"]')).not.toBeNull();
   });
-  dom.click([...dom.container.querySelectorAll<HTMLElement>('[role="option"]')].find((item) => item.textContent!.startsWith(option))!);
+  dom.click([...dom.container.querySelectorAll<HTMLElement>('[role="option"]')].find((item) => item.textContent!.startsWith(option) || item.textContent!.includes(option))!);
 }
 const cards = () => [...dom.container.querySelectorAll('[data-component="PanelCard"]')];
 const button = (label: string) =>
@@ -75,6 +85,7 @@ beforeEach(() => {
   places.mockClear();
   vi.stubGlobal("fetch", places);
   content = buildEmptyProfileContent("es");
+  stepLocale = "es";
   onContent = (next) => {
     content = next;
   };
@@ -182,29 +193,68 @@ describe("the places step", () => {
     await pick("atlas-country", "chi", "Chile");
     await pick("atlas-city", "valp", "Valparaíso");
     dom.click(button(copy.atlas.addCta));
-    expect(content.places).toMatchObject([{ city: "Valparaíso", coordinates: null, countryCode: "CL" }]);
+    expect(content.places).toMatchObject([{ city: "Valparaíso", coordinates: { lat: -33.05, lng: -71.62 }, countryCode: "CL", placeId: "geonames:3" }]);
   });
 
-  it("adds places by typing the country, and groups them by country", () => {
+  it("does not add a typed city and still supports a country alone", () => {
     show("atlas");
     dom.click(button(copy.atlas.addCta));
     expect(dom.container.textContent).toContain(copy.atlas.pickCountry);
 
     type("atlas-country", "argentina");
     type("atlas-city", "Mendoza");
+    act(() => document.getElementById("atlas-city")!.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })));
+    expect(content.places).toEqual([]);
+    expect(dom.container.textContent).toContain(copy.atlas.pickCity);
     dom.click(button(copy.atlas.addCta));
-    expect(dom.container.textContent).toContain(copy.atlas.added);
-    type("atlas-city", "Salta");
+    expect(content.places).toEqual([]);
+    expect(dom.container.textContent).toContain(copy.atlas.pickCity);
+
+    type("atlas-city", "");
     dom.click(button(copy.atlas.addCta));
-
-    const groups = dom.container.querySelectorAll("details");
-    expect(groups).toHaveLength(1);
-    expect(groups[0].open).toBe(true);
-    expect(groups[0].textContent).toContain("Argentina");
-    expect(groups[0].textContent).toContain("2 localidades");
-
+    expect(content.places).toMatchObject([{ city: "", countryCode: "AR", coordinates: null }]);
     dom.click(button(`${copy.common.remove}: Argentina`));
     expect(content.places).toEqual([]);
-    expect(dom.container.textContent).toContain(copy.atlas.listEmpty);
+  });
+
+  it("requires an explicit result, persists the exact selected location, and supports edit/remove without losing other data", async () => {
+    content = { ...content, name: "Synthetic Tripper", places: [{ city: "Legacy city", coordinates: null, countryCode: "MX", id: "legacy", isLocalExpert: true }] };
+    show("atlas");
+    type("atlas-country", "Brasil");
+    await pick("atlas-city", "Salvador", "Salvador, Bahia");
+    dom.click(button(copy.atlas.addCta));
+    expect(content.places).toMatchObject([
+      { id: "legacy", isLocalExpert: true },
+      { city: "Salvador", coordinates: { lat: -12.97, lng: -38.51 }, countryCode: "BR", placeId: "geonames:2", placeLabel: "Salvador, Bahia, Brazil" },
+    ]);
+    const saved = parseProfileContent(JSON.parse(JSON.stringify(content)), "owner");
+    expect(saved).toEqual({ ok: true, content });
+    const id = content.places[1].id;
+
+    dom.click(button(`${copy.atlas.edit}: Salvador, Bahia, Brazil`));
+    type("atlas-city", "Salvador do");
+    dom.click(button(copy.atlas.updateCta));
+    expect(content.places[1].placeId).toBe("geonames:2");
+
+    await pick("atlas-city", "Salvador", "Salvador do Sul");
+    dom.click(button(copy.atlas.updateCta));
+    expect(content.places[1]).toMatchObject({
+      id, city: "Salvador do Sul", coordinates: { lat: -29.44, lng: -51.51 }, placeId: "geonames:1",
+    });
+    expect(content.name).toBe("Synthetic Tripper");
+    expect(content.places[0].id).toBe("legacy");
+    dom.click(button(`${copy.common.remove}: Salvador do Sul, Rio Grande do Sul, Brazil`));
+    expect(content.places[0].id).toBe("legacy");
+    expect(content.places[1]).toMatchObject({ city: "", countryCode: "BR", coordinates: null });
+  });
+
+  it("renders the English selection instruction and blocks adding an unselected query", () => {
+    stepLocale = "en";
+    show("atlas");
+    type("atlas-country", "Brazil");
+    type("atlas-city", "Salvador");
+    dom.click(button(en.tripperProfileEditor.atlas.addCta));
+    expect(content.places).toEqual([]);
+    expect(dom.container.textContent).toContain(en.tripperProfileEditor.atlas.pickCity);
   });
 });

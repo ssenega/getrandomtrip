@@ -8351,7 +8351,7 @@
       "addMeta": "Selección asistida",
       "added": "Agregado a tu recorrido.",
       "city": {
-        "hint": "Puedes registrar solo el país.",
+        "hint": "Puedes registrar solo el país o elegir una localidad de los resultados.",
         "label": "Ciudad o pueblo que has visitado",
         "placeholder": "Escribe: Oaxaca, Lisboa…"
       },
@@ -8369,7 +8369,13 @@
       "listEmpty": "Todavía no agregaste lugares. Tu recorrido es opcional.",
       "pickCountry": "Elige un país de la lista antes de agregarlo.",
       "title": "Países y localidades visitadas",
-      "total": "{{countries}} países · {{places}} localidades"
+      "total": "{{countries}} países · {{places}} localidades",
+      "cancelEdit": "Cancelar edición",
+      "edit": "Cambiar localidad",
+      "geoNamesCredit": "Datos de localización: GeoNames",
+      "pickCity": "Elige una localidad de los resultados. No se agregó ni cambió ningún punto.",
+      "searchFailed": "La búsqueda de localidades no está disponible. Intenta de nuevo.",
+      "updateCta": "Actualizar localidad"
     },
     "common": {
       "idealSize": "Ideal: {{width}} × {{height}} px.",

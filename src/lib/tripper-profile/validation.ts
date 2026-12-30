@@ -123,10 +123,14 @@ function buildSchema(ownerId: string) {
           countryCode,
           id: itemId,
           isLocalExpert: z.boolean(),
-        }),
+          placeId: z.string().regex(/^geonames:\d+$/).optional(),
+          placeLabel: z.string().min(1).max(300).optional(),
+        }).refine((place) => !place.placeId && !place.placeLabel ||
+          Boolean(place.placeId && place.placeLabel && place.city && place.coordinates)),
       )
       .max(TRIPPER_PROFILE_MAX_PLACES)
-      .refine((places) => isUnique(places.map((place) => place.id))),
+      .refine((places) => isUnique(places.map((place) => place.id)))
+      .refine((places) => isUnique(places.flatMap((place) => place.placeId ? [place.placeId] : []))),
     portrait: framedImage,
     sourceLocale: z.enum(LOCALES),
     travelTypes: z

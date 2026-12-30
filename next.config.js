@@ -16,6 +16,7 @@ const nextConfig = {
   env: deploymentBuildEnvironment(process.env),
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
   outputFileTracingIncludes: {
+    "/api/geo/atlas-localities": ["./src/lib/geo/data/atlas-localities.dat"],
     "/api/admin/trip-requests/*/hotel-voucher-preview": pdfAssets,
     "/api/admin/trip-requests/*/activity-voucher-preview": pdfAssets,
     "/api/admin/trip-requests/*/dinner-voucher-preview": pdfAssets,

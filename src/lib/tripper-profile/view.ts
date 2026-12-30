@@ -49,8 +49,11 @@ export function toProfileView(
     },
     linkedinUrl: content.linkedinUrl,
     mediaItems: content.mediaItems.map((item) => ({ ...item, title: text(item.title) })),
-    places: content.places.map(({ city, coordinates, ...place }) => ({
-      ...place,
+    places: content.places.map(({ city, coordinates, countryCode, id, isLocalExpert, placeLabel }) => ({
+      countryCode,
+      id,
+      isLocalExpert,
+      ...(placeLabel ? { placeLabel } : {}),
       ...(city ? { city } : {}),
       ...(coordinates ? { coordinates } : {}),
     })),

@@ -82,7 +82,7 @@ export function TripperProfileAtlasPanel({
         {listed.map((place) => (
           <li className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 py-2" key={place.id}>
             <span className="min-w-0">
-              <span className="block break-words text-[13px] text-ink">{place.city ?? copy.wholeCountry}</span>
+              <span className="block break-words text-[13px] text-ink">{place.placeLabel ?? place.city ?? copy.wholeCountry}</span>
               <span className="block text-[11px] text-neutral-500" suppressHydrationWarning>
                 {countryLabel(place.countryCode, locale)}
               </span>

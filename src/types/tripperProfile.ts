@@ -52,6 +52,9 @@ export interface TripperProfileStoredPlace {
   countryCode: string;
   id: string;
   isLocalExpert: boolean;
+  /** Stable catalog ID and disambiguating display label, absent on legacy records. */
+  placeId?: string;
+  placeLabel?: string;
 }
 
 /** A place of the public map with the articles about it. */

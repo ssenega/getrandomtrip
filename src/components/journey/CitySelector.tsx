@@ -27,6 +27,8 @@ const PLACEHOLDER_COPY: Record<
   },
 };
 
+const EMPTY_CITIES: CityResult[] = [];
+
 interface CitySelectorProps {
   className?: string;
   /** Classes for the outer wrapper (e.g. flex sizing in a parent row) — className above targets the input itself. */
@@ -39,6 +41,7 @@ interface CitySelectorProps {
    */
   countryCode?: string;
   disabled?: boolean;
+  errorCopy?: string;
   /** Input id, so a `<label htmlFor>` names the field. */
   id?: string;
   onChange: (value: string) => void;
@@ -46,6 +49,8 @@ interface CitySelectorProps {
   onOptionSelect?: () => void;
   onSelect?: (city: CityResult) => void;
   placeholder?: string;
+  /** Atlas uses a storage-safe catalog; Journey retains the usual geosearch. */
+  searchEndpoint?: string;
   size?: "sm" | "md" | "lg";
   value: string;
 }
@@ -55,12 +60,14 @@ export default function CitySelector({
   containerClassName = "",
   countryCode,
   disabled = false,
+  errorCopy,
   id,
   onChange,
   onKeyDown,
   onOptionSelect,
   onSelect,
   placeholder,
+  searchEndpoint = "/api/geo/cities",
   size = "md",
   value,
 }: CitySelectorProps) {
@@ -69,54 +76,72 @@ export default function CitySelector({
 
   const [cities, setCities] = useState<CityResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [resultsFor, setResultsFor] = useState("");
+  const [errorFor, setErrorFor] = useState("");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const isScoped = countryCode !== undefined;
   const hasCountry = !isScoped || Boolean(countryCode);
+  const queryKey = `${searchEndpoint}:${lang}:${countryCode ?? ""}:${value}`;
+  // Old responses must never be selectable while the user is typing a new query.
+  const visibleCities = resultsFor === queryKey ? cities : EMPTY_CITIES;
 
   const fetchCities = useCallback(
-    async (query: string) => {
+    async (query: string, signal: AbortSignal) => {
       if (query.length < 2) {
+        setLoading(false);
         setCities([]);
         return;
       }
 
       if (isScoped && !countryCode) {
+        setLoading(false);
         setCities([]);
         return;
       }
 
       setLoading(true);
+      setErrorFor("");
       try {
         const params = new URLSearchParams({ q: query, lang });
         if (countryCode) {
           params.set("countryCode", countryCode);
         }
-        const res = await fetch(`/api/geo/cities?${params.toString()}`);
+        const res = await fetch(`${searchEndpoint}?${params.toString()}`, { signal });
+        if (signal.aborted) return;
         if (!res.ok) {
+          setErrorFor(`${searchEndpoint}:${lang}:${countryCode ?? ""}:${query}`);
           setCities([]);
           return;
         }
         const data = (await res.json()) as { results: CityResult[] };
+        if (signal.aborted) return;
         setCities(data.results ?? []);
+        setResultsFor(`${searchEndpoint}:${lang}:${countryCode ?? ""}:${query}`);
       } catch (error) {
+        if (signal.aborted) return;
+        setErrorFor(`${searchEndpoint}:${lang}:${countryCode ?? ""}:${query}`);
         console.error("Error searching cities:", error);
         setCities([]);
       } finally {
-        setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     },
-    [countryCode, isScoped, lang],
+    [countryCode, isScoped, lang, searchEndpoint],
   );
 
   // Debounced search — 100ms
   useEffect(() => {
+    const controller = new AbortController();
     const timeoutId = setTimeout(() => {
-      fetchCities(value);
+      fetchCities(value, controller.signal);
     }, 100);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, [value, fetchCities]);
 
   // Click outside handler
@@ -139,8 +164,8 @@ export default function CitySelector({
   };
 
   const combobox = useComboboxKeyboard({
-    items: cities,
-    listOpen: open && hasCountry && !loading && cities.length > 0,
+    items: visibleCities,
+    listOpen: open && hasCountry && !loading && visibleCities.length > 0,
     onKeyDown,
     onPick: handleCitySelect,
     setOpen,
@@ -186,18 +211,20 @@ export default function CitySelector({
             <div className="flex items-center justify-center py-2">
               <Loader2 className="animate-spin rounded-full h-4 w-4" />
             </div>
-          ) : cities.length === 0 ? (
+          ) : visibleCities.length === 0 ? (
             <div className="px-4 py-2 text-sm text-gray-500">
-              {value.length < 2
-                ? PLACEHOLDER_COPY[lang].typeMore
-                : PLACEHOLDER_COPY[lang].noResults}
+              {errorCopy && errorFor === queryKey
+                ? errorCopy
+                : value.length < 2
+                  ? PLACEHOLDER_COPY[lang].typeMore
+                  : PLACEHOLDER_COPY[lang].noResults}
             </div>
           ) : (
             <ul {...combobox.listProps}>
-              {cities.map((city, index) => (
+              {visibleCities.map((city, index) => (
                 <li
                   // Same-name towns share a country (several "Lisbon", US).
-                  key={`${city.placeName}-${city.countryCode}-${index}`}
+                  key={city.placeId ?? `${city.placeName}-${city.countryCode}-${index}`}
                   {...combobox.optionProps(index)}
                   className={cn(
                     "cursor-pointer px-4 py-2 text-left text-sm",

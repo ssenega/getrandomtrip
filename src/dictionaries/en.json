@@ -8351,7 +8351,7 @@
       "addMeta": "Guided selection",
       "added": "Added to your map.",
       "city": {
-        "hint": "You can add just the country.",
+        "hint": "You can record only the country or choose a locality from the search results.",
         "label": "City or town you've visited",
         "placeholder": "Type: Oaxaca, Lisbon…"
       },
@@ -8369,7 +8369,13 @@
       "listEmpty": "No places yet. Your map is optional.",
       "pickCountry": "Pick a country from the list before adding it.",
       "title": "Countries and places visited",
-      "total": "{{countries}} countries · {{places}} places"
+      "total": "{{countries}} countries · {{places}} places",
+      "cancelEdit": "Cancel editing",
+      "edit": "Change locality",
+      "geoNamesCredit": "Location data: GeoNames",
+      "pickCity": "Choose a locality from the results. No marker was added or changed.",
+      "searchFailed": "Location search is temporarily unavailable. Try again.",
+      "updateCta": "Update locality"
     },
     "common": {
       "idealSize": "Ideal: {{width}} × {{height}} px.",

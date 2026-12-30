@@ -91,7 +91,7 @@ export function TripperProfileAtlas({ copy, firstName, locale, places, stories }
                 </div>
                 <p className="px-5 pb-3 text-[11px] text-ink">
                   {selectedCountry ? (hasDots ? copy.placesHint : null) : copy.mapHint}
-                  <span className="mt-1 block text-neutral-600">{copy.credit}</span>
+                  <span className="mt-1 block text-neutral-600">{copy.credit} · <a className="underline" href="https://www.geonames.org/" rel="noreferrer" target="_blank">GeoNames</a></span>
                 </p>
               </div>
             )}

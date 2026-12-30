@@ -8,6 +8,7 @@ import { formControlSizes } from "@/components/ui/formControlClass";
 import { useHydrated } from "@/hooks/useHydrated";
 import { TRIPPER_PROFILE_TEXT_LIMITS } from "@/lib/constants/TRIPPER_PROFILE_LIMITS";
 import { countryLabel, isIsoCountryCode } from "@/lib/geo/countryOptions";
+import type { CityResult } from "@/lib/geo/types";
 import { findCountryCode } from "@/lib/tripper-profile/places";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,9 @@ interface ProfilePlaceFieldsProps extends ProfilePlace {
   idPrefix: string;
   locale: string;
   onChange: (place: ProfilePlace) => void;
+  onCitySelect?: (city: CityResult) => void;
+  searchErrorCopy?: string;
+  searchEndpoint?: string;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   /** Shown while the typed country is not one from the list. */
   pickCountryHint: string;
@@ -47,8 +51,11 @@ export function ProfilePlaceFields({
   idPrefix,
   locale,
   onChange,
+  onCitySelect,
   onKeyDown,
   pickCountryHint,
+  searchEndpoint,
+  searchErrorCopy,
 }: ProfilePlaceFieldsProps) {
   const isHydrated = useHydrated();
   /** What was typed or picked; until then, the name of the stored country. */
@@ -93,10 +100,13 @@ export function ProfilePlaceFields({
         <CitySelector
           className={selectorClass}
           countryCode={countryCode}
+          errorCopy={searchErrorCopy}
           id={`${idPrefix}-city`}
           onChange={(value) => onChange({ city: value.slice(0, TRIPPER_PROFILE_TEXT_LIMITS.city), countryCode })}
           onKeyDown={onKeyDown}
+          onSelect={onCitySelect}
           placeholder={copy.city.placeholder}
+          searchEndpoint={searchEndpoint}
           value={city}
         />
         <FieldMeta hint={copy.city.hint} />

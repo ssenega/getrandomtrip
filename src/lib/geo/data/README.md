@@ -1,0 +1,9 @@
+# Atlas localities
+
+The indexed, compressed catalog is derived from GeoNames (https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). GeoNames data is supplied as-is. Snapshot: GeoNames dump modified 2026-12-30 at 02:54 UTC, downloaded 2026-12-30. Original files:
+- https://download.geonames.org/export/dump/cities500.zip
+- https://download.geonames.org/export/dump/admin1CodesASCII.txt
+
+Run the generator with the two downloaded files to refresh the data. Fields retained are the stable GeoNames ID, locality name, first-level region, ISO country, WGS84 latitude/longitude, population (for sort order), and searchable Latin-script alternate names. Other fields are omitted; names are joined to region codes and rows sorted/grouped by country. Each country is compressed separately into the binary data file, and the accompanying byte-offset index permits fetching only that country’s block. The server retains at most six countries in an in-memory LRU cache; neither the raw catalog nor any credentials are sent to the browser. Only the ten search results are returned. The data file is explicitly included in Next.js file tracing for the dedicated route. This catalog covers populated places with over 500 residents plus seats of administrative divisions through PPLA4. An unlisted place is not silently inferred. Country-only recording is still available.
+
+A smaller cities1000 or cities15000 dump would save bytes at the expense of smaller destinations, precisely the sort of places Randomtrip curates. No runtime third-party provider or paid geocoding is added. The dedicated Atlas endpoint uses this server-side reusable data because coordinates and identifiers are stored in a profile and drawn on a Natural Earth map. It does not persist temporary Mapbox search results or require paid permanent geocoding. Other Journey geosearch remains unchanged.

@@ -56,7 +56,7 @@ export function TripperProfileAtlasList({ copy, locale, places, selectedCountry 
                   className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 py-1.5 text-[13px] text-ink"
                   key={place.id}
                 >
-                  <span className="min-w-0 break-words">{place.city ?? copy.wholeCountry}</span>
+                  <span className="min-w-0 break-words">{place.placeLabel ?? place.city ?? copy.wholeCountry}</span>
                   <TripperProfilePlaceArticles copy={copy} place={place} />
                 </li>
               ))}
